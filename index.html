@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sources</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --accent: #555;
+        }
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--accent);
+            font-weight: 300;
+            letter-spacing: -0.02em;
+        }
+        .artist-section {
+            margin-bottom: 40px;
+        }
+        .artist-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+            color: #000;
+        }
+        .song-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .song-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #eee;
+        }
+        .song-item:last-child {
+            border-bottom: none;
+        }
+        .song-title {
+            color: #444;
+        }
+        .song-date {
+            color: #999;
+            font-size: 0.85rem;
+        }
+        .admin-panel {
+            margin-top: 50px;
+            padding: 20px;
+            background: #eee;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        .admin-panel input, .admin-panel button {
+            margin: 5px 0;
+            display: block;
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        .admin-panel .delete-btn {
+            background: #ff4d4d;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        @media print {
+            .admin-panel { display: none; }
+            body { background: white; padding: 0; }
+            .container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="main-title">Sources</h1>
+    <div id="content"></div>
+
+    <!-- Admin Panel -->
+    <div class="admin-panel">
+        <strong>[관리자 모드: 곡 추가]</strong>
+        <input type="text" id="newArtist" placeholder="가수 이름">
+        <input type="text" id="newSong" placeholder="곡 제목">
+        <input type="text" id="newDate" placeholder="발매일 (YYYY-MM-DD)">
+        <button onclick="addSong()">추가하기</button>
+        <button class="delete-btn" onclick="resetData()">전체 초기화 (처음 상태로)</button>
+    </div>
+</div>
+
+<script>
+    // DATA STRICTLY UPDATED FROM USER'S PROVIDED IMAGE
+    const DEFAULT_DATA = [
+        { artist: "잔나비", title: "She", date: "2017-09-09" },
+        { artist: "잔나비", title: "Land of night", date: "2019-03-13" },
+        { artist: "잔나비", title: "The land of fantasy", date: "2021-07-28" },
+        { artist: "잔나비", title: "Astearsgoby", date: "2022-05-10" },
+        { artist: "잔나비", title: "Summer ll", date: "2021-07-28" },
+        { artist: "잔나비", title: "Sweet memories", date: "2020-11-06" },
+        { artist: "유영현", title: "No.18", date: "2026-05-07" },
+        { artist: "유영현", title: "Lucky", date: "2026-05-07" },
+        { artist: "Sade", title: "Never as good as the first time", date: "1986-03-05" },
+        { artist: "Laetitia Sadier", title: "Un soir, Un chien", date: "2010-09-21" },
+        { artist: "Magdalena Bay", title: "Star eyes", date: "2025-09-26" },
+        { artist: "Carla Bruni", title: "You belong to me", date: "2008-07-11" },
+        { artist: "Carla Bruni", title: "Tout le monde", date: "2002-11-05" },
+        { artist: "Céline dion", title: "Et je t'aime encore", date: "2004-02-23" },
+        { artist: "Patrick Watson", title: "Je te laisserai des mots", date: "2010-09-10" },
+        { artist: "Hollow coves", title: "These memories", date: "2017-02-03" },
+        { artist: "Ichiko aoba", title: "Fairy of the shoreline", date: "2018-10-24" }
+    ];
+
+    let musicData = JSON.parse(localStorage.getItem('myMusicList')) || [...DEFAULT_DATA];
+
+    function saveData() {
+        localStorage.setItem('myMusicList', JSON.stringify(musicData));
+    }
+
+    function render() {
+        const content = document.getElementById('content');
+        content.innerHTML = '';
+
+        const artists = [];
+        musicData.forEach(item => {
+            if (!artists.includes(item.artist)) {
+                artists.push(item.artist);
+            }
+        });
+        
+        artists.forEach(artistName => {
+            const section = document.createElement('div');
+            section.className = 'artist-section';
+            
+            const artistHeader = document.createElement('div');
+            artistHeader.className = 'artist-name';
+            artistHeader.textContent = artistName;
+            section.appendChild(artistHeader);
+
+            const list = document.createElement('ul');
+            list.className = 'song-list';
+
+            // Sort: Newest (Top) -> Oldest (Bottom)
+            const artistSongs = musicData
+                .filter(item => item.artist === artistName)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            artistSongs.forEach(song => {
+                const item = document.createElement('li');
+                item.className = 'song-item';
+                item.innerHTML = `
+                    <span class="song-title">${song.title}</span>
+                    <span class="song-date">${song.date}</span>
+                `;
+                list.appendChild(item);
+            });
+
+            section.appendChild(list);
+            content.appendChild(section);
+        });
+    }
+
+    function addSong() {
+        const artist = document.getElementById('newArtist').value.trim();
+        const title = document.getElementById('newSong').value.trim();
+        const date = document.getElementById('newDate').value.trim();
+
+        if (!artist || !title || !date) {
+            alert('모든 필드를 채워주세요.');
+            return;
+        }
+
+        musicData.push({ artist, title, date });
+        saveData();
+        render();
+
+        document.getElementById('newArtist').value = '';
+        document.getElementById('newSong').value = '';
+        document.getElementById('newDate').value = '';
+    }
+
+    function resetData() {
+        if (confirm('정말로 모든 데이터를 초기화하시겠습니까? (처음 상태로 돌아갑니다)')) {
+            musicData = [...DEFAULT_DATA];
+            saveData();
+            render();
+        }
+    }
+
+    render();
+</script>
+</body>
+</html>
